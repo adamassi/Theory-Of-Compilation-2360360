@@ -34,15 +34,15 @@ flowchart LR
 - **Fresh virtual registers** for every intermediate value, and **labels and branches** for control flow (`if`/`else`, `while`, `break`, `continue`).
 - **Short-circuit boolean evaluation** compiled into conditional branches, with `phi` merging the result where needed.
 - **Integer semantics:** `byte` results are truncated to 8 bits (`trunc`) and widened with `zext` when they're mixed with `int`.
-- **Division-by-zero guard:** every division compares the divisor with zero and branches to a per-function error block that calls the runtime's error routine.
-- **String literals** are emitted as global constants. `print`/`printi` and the error routine come from the course-provided LLVM runtime file, which is linked with the generated code.
+- **Division-by-zero guard:** every division compares the divisor with zero and branches to a per-function error block that calls `divide_by_zero_error`, which prints an error message and exits.
+- **Self-contained output:** every generated module defines its own `print`, `printi` and division-by-zero handler, and declares only `printf`, `scanf` and `exit` from the C standard library. String literals are emitted as global constants.
 
 ## Building and running
 
 The compiler was developed and tested in the course's Linux environment. It needs:
 - **Flex** and **Bison 3.x** (the Bison 2.3 that ships with macOS is too old: it emits token macros that clash with the AST class names)
 - `g++` with C++17
-- LLVM (`lli`) to run the generated IR
+- LLVM (`lli`) to run the generated IR. `lli` resolves the C standard library functions the module declares (`printf`, `scanf`, `exit`) from the host system
 
 ```bash
 cd project
@@ -51,10 +51,10 @@ bison -d parser.y
 g++ -std=c++17 -o hw5 *.c *.cpp
 
 ./hw5 < program.fanc > program.ll   # compile FanC to LLVM IR
-lli program.ll                      # run it
+lli program.ll                      # run it (requires lli and the system C library)
 ```
 
-The course supplied its own Makefile, test suite and LLVM runtime file (print functions and error handling), which aren't included in this repository. To run generated code, link it with an equivalent runtime that defines `print`, `printi` and `divide_by_zero_error`.
+The course's own Makefile and test suite aren't included in this repository. No separate runtime file is needed to run the output: the compiler emits its helper functions into every module, and the remaining dependencies are `lli` and the system C library.
 
 ## Example
 
